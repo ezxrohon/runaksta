@@ -1,6 +1,6 @@
 # Runaksta
 
-Your own Instagram alternative for Android, built with **Flutter (Dart) + Firebase**.
+Your own Instagram alternative for Android, built with **Flutter (Dart) + Firebase** (login + database) and **Cloudinary** (free photo/video hosting).
 
 Flutter is the best fit here: one codebase, fast native-feeling UI, and first-class Firebase support.
 
@@ -31,7 +31,6 @@ Flutter is the best fit here: one codebase, fast native-feeling UI, and first-cl
 3. Create a Firebase project at https://console.firebase.google.com and enable:
    - **Authentication** -> Email/Password
    - **Cloud Firestore** (production mode)
-   - **Storage**
 4. Add an Android app in Firebase with package name `com.runaksta.runaksta`
    (or whatever you used in step 2), download `google-services.json` and put it in
    `android/app/google-services.json`.
@@ -45,15 +44,15 @@ Flutter is the best fit here: one codebase, fast native-feeling UI, and first-cl
    ```xml
    <uses-permission android:name="android.permission.INTERNET"/>
    ```
-8. Deploy security rules (copy-paste them in the Firebase console, or use the Firebase CLI):
-   - `firestore.rules` -> Firestore -> Rules
-   - `storage.rules` -> Storage -> Rules
+8. Paste `firestore.rules` into Firestore -> Rules and publish.
+   Photos/videos are stored on Cloudinary (free), so Firebase Storage is not needed.
+   Create a free Cloudinary account, then create an **unsigned upload preset** (Settings -> Upload -> Upload presets).
 9. Run it:
    ```bash
    flutter pub get
-   flutter run
+   flutter run --dart-define=CLOUDINARY_CLOUD_NAME=<your cloud name> --dart-define=CLOUDINARY_UPLOAD_PRESET=<your preset>
    ```
-10. Build an APK: `flutter build apk --release`
+10. Build an APK: `flutter build apk --release --dart-define=CLOUDINARY_CLOUD_NAME=... --dart-define=CLOUDINARY_UPLOAD_PRESET=...`
 
 ## Project structure
 
@@ -65,7 +64,6 @@ lib/
   screens/                  feed, create, reels, profile, search, chat, comments, notifications
   widgets/                  post card, story bar, avatar, gradient logo
 firestore.rules
-storage.rules
 ```
 
 ## Firestore data model
@@ -78,6 +76,8 @@ storage.rules
 
 ## Known limits and next steps
 
+- Cloudinary free plan limits: about 10 MB per photo and 100 MB per video, plus a monthly usage quota.
+  Deleting a post removes it from the app but does not delete the file on Cloudinary.
 - **Private account is enforced in the app, not by the database.** Feeds, reels, stories and profiles hide
   private content from non-followers, but Firestore rules still let any signed-in user read posts directly.
   For strict enforcement, move reads behind Cloud Functions or a rules-friendly data model.
@@ -96,7 +96,9 @@ storage.rules
 A GitHub Actions workflow (`.github/workflows/build-apk.yml`) builds the APK for you.
 
 1. In Firebase, add the Android app with package name `com.runaksta.runaksta` and download `google-services.json`.
-2. In this repo go to **Settings > Secrets and variables > Actions > New repository secret**.
-   Name: `GOOGLE_SERVICES_JSON`, value: paste the full contents of `google-services.json`.
+2. In this repo go to **Settings > Secrets and variables > Actions > New repository secret** and add three secrets:
+   - `GOOGLE_SERVICES_JSON`: the full contents of `google-services.json`
+   - `CLOUDINARY_CLOUD_NAME`: your Cloudinary cloud name
+   - `CLOUDINARY_UPLOAD_PRESET`: the name of your unsigned upload preset
 3. Go to the **Actions** tab > **Build APK** > **Run workflow** (it also runs on every push to `main`).
 4. When it finishes (about 5-8 minutes) download `runaksta.apk` from the new entry under **Releases** (works directly on your phone), or from the run's **Artifacts**.

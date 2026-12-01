@@ -37,13 +37,26 @@ jobs:
           fi
           printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
 
+      - name: Check Cloudinary secrets
+        env:
+          CLOUD: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
+        run: |
+          if [ -z "$CLOUD" ] || [ -z "$PRESET" ]; then
+            echo "Missing secrets CLOUDINARY_CLOUD_NAME and/or CLOUDINARY_UPLOAD_PRESET"
+            exit 1
+          fi
+
       - name: Patch Android for Firebase
         run: python3 scripts/setup_android.py
 
       - run: flutter pub get
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          flutter build apk --release \
+            --dart-define=CLOUDINARY_CLOUD_NAME=${{ secrets.CLOUDINARY_CLOUD_NAME }} \
+            --dart-define=CLOUDINARY_UPLOAD_PRESET=${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk runaksta.apk
