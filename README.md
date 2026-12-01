@@ -13,6 +13,7 @@ Flutter is the best fit here: one codebase, fast native-feeling UI, and first-cl
 - Direct messages (1-to-1 chat)
 - In-app notifications (likes, comments, follows)
 - User search, profile with grid, edit profile + avatar
+- **Share to Instagram**: send arrow on posts, reels and your stories opens the Android share sheet, so you can post the photo/video to Instagram (Feed, Story, Reel, Direct), WhatsApp, Telegram and more
 - **Private account**: follow requests (Requested / Confirm / Delete), locked profile for non-followers,
   private posts, reels and stories hidden from non-followers
 - **Hide activity status**: online dot and "Active now / Active 5 minutes ago" (turn off in Settings;
@@ -76,6 +77,9 @@ firestore.rules
 
 ## Known limits and next steps
 
+- Instagram's official API is only for Business/Creator accounts and cannot read feeds, DMs or follow people,
+  so Runaksta uses the share sheet instead. Importing/cross-posting for Creator accounts would need a Meta
+  developer app and app review.
 - Cloudinary free plan limits: about 10 MB per photo and 100 MB per video, plus a monthly usage quota.
   Deleting a post removes it from the app but does not delete the file on Cloudinary.
 - **Private account is enforced in the app, not by the database.** Feeds, reels, stories and profiles hide

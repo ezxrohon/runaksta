@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../services/post_service.dart';
+import '../services/share_service.dart';
 import '../services/user_service.dart';
 import '../widgets/common.dart';
 import 'comments_screen.dart';
@@ -134,6 +135,18 @@ class _ReelItemState extends State<ReelItem> {
                       ),
                     ),
                     Text('${d['commentsCount'] ?? 0}'),
+                    const SizedBox(height: 12),
+                    IconButton(
+                      iconSize: 32,
+                      tooltip: 'Share to Instagram or other apps',
+                      icon: const Icon(Icons.send_outlined),
+                      onPressed: () => ShareService.shareMedia(
+                        context,
+                        d['mediaUrl'] ?? '',
+                        isVideo: true,
+                        caption: d['caption'] as String?,
+                      ),
+                    ),
                   ],
                 ),
               ),

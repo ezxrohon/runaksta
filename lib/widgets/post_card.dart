@@ -7,6 +7,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import '../screens/comments_screen.dart';
 import '../screens/profile_screen.dart';
 import '../services/post_service.dart';
+import '../services/share_service.dart';
 import 'common.dart';
 
 class PostCard extends StatelessWidget {
@@ -74,6 +75,15 @@ class PostCard extends StatelessWidget {
                       builder: (_) =>
                           CommentsScreen(collection: collection, postId: doc.id, ownerUid: owner),
                     ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Share to Instagram or other apps',
+                  icon: const Icon(Icons.send_outlined),
+                  onPressed: () => ShareService.shareMedia(
+                    context,
+                    d['mediaUrl'] ?? '',
+                    caption: caption,
                   ),
                 ),
               ],

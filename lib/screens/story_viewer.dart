@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../services/share_service.dart';
 import '../services/story_service.dart';
 import '../services/user_service.dart';
 import '../widgets/common.dart';
@@ -128,15 +129,28 @@ class _StoryViewerState extends State<StoryViewer> {
               if (_isOwner && s['id'] != null)
                 Positioned(
                   bottom: 16, left: 0, right: 0,
-                  child: Center(
-                    child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                      stream: StoryService.views(s['id'] as String),
-                      builder: (context, snap) => TextButton.icon(
-                        onPressed: _showViewers,
-                        icon: const Icon(Icons.visibility_outlined),
-                        label: Text('${snap.data?.docs.length ?? 0}'),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                        stream: StoryService.views(s['id'] as String),
+                        builder: (context, snap) => TextButton.icon(
+                          onPressed: _showViewers,
+                          icon: const Icon(Icons.visibility_outlined),
+                          label: Text('${snap.data?.docs.length ?? 0}'),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 12),
+                      TextButton.icon(
+                        onPressed: () async {
+                          _timer?.cancel();
+                          await ShareService.shareMedia(context, s['mediaUrl'] ?? '');
+                          if (mounted) _show();
+                        },
+                        icon: const Icon(Icons.send_outlined),
+                        label: const Text('Share'),
+                      ),
+                    ],
                   ),
                 ),
             ],
