@@ -1,1 +1,81 @@
-# runaksta
+# Runaksta
+
+Your own Instagram alternative for Android, built with **Flutter (Dart) + Firebase**.
+
+Flutter is the best fit here: one codebase, fast native-feeling UI, and first-class Firebase support.
+
+## Features (v1)
+
+- Email sign up / login with unique usernames
+- Photo posts + home feed, double-tap to like
+- Likes, comments, follow / unfollow
+- Stories (24h, auto-expire in the viewer) and Reels (vertical video)
+- Direct messages (1-to-1 chat)
+- In-app notifications (likes, comments, follows)
+- User search, profile with grid, edit profile + avatar
+
+## Setup (one time)
+
+1. Install Flutter: https://docs.flutter.dev/get-started/install
+2. In this folder, generate the Android project files:
+   ```bash
+   flutter create --platforms=android --org com.runaksta --project-name runaksta .
+   ```
+   (This keeps `lib/` and `pubspec.yaml` and only adds `android/`.)
+3. Create a Firebase project at https://console.firebase.google.com and enable:
+   - **Authentication** -> Email/Password
+   - **Cloud Firestore** (production mode)
+   - **Storage**
+4. Add an Android app in Firebase with package name `com.runaksta.runaksta`
+   (or whatever you used in step 2), download `google-services.json` and put it in
+   `android/app/google-services.json`.
+5. Add the Google services Gradle plugin:
+   - `android/settings.gradle(.kts)` -> in `plugins { }` add
+     `id("com.google.gms.google-services") version "4.4.2" apply false`
+   - `android/app/build.gradle(.kts)` -> in `plugins { }` add
+     `id("com.google.gms.google-services")`
+6. In `android/app/build.gradle(.kts)` set `minSdk = 23`.
+7. In `android/app/src/main/AndroidManifest.xml` add inside `<manifest>`:
+   ```xml
+   <uses-permission android:name="android.permission.INTERNET"/>
+   ```
+8. Deploy security rules (copy-paste them in the Firebase console, or use the Firebase CLI):
+   - `firestore.rules` -> Firestore -> Rules
+   - `storage.rules` -> Storage -> Rules
+9. Run it:
+   ```bash
+   flutter pub get
+   flutter run
+   ```
+10. Build an APK: `flutter build apk --release`
+
+## Project structure
+
+```
+lib/
+  main.dart                 app entry + auth gate
+  theme.dart                dark theme + brand gradient
+  services/                 Firebase logic (auth, users, posts, stories, chat, notifications)
+  screens/                  feed, create, reels, profile, search, chat, comments, notifications
+  widgets/                  post card, story bar, avatar, gradient logo
+firestore.rules
+storage.rules
+```
+
+## Firestore data model
+
+- `users/{uid}` + subcollections `followers`, `following`, `notifications`
+- `usernames/{name}` (keeps usernames unique)
+- `posts/{id}` and `reels/{id}` + subcollections `likes`, `comments`
+- `stories/{id}` (with `expiresAt`)
+- `chats/{uidA_uidB}` + subcollection `messages`
+
+## Known limits and next steps
+
+- The feed shows the latest posts from everyone. A "following only" feed is a good next step.
+- Like/comment/follow counters are updated from the app. For tamper-proof counts, move them to
+  Cloud Functions later.
+- Expired stories are hidden but not deleted. Add a scheduled Cloud Function to clean them up.
+- Deleting a post does not remove its likes/comments subcollections (needs a Cloud Function).
+- Push notifications (FCM) are not included yet. Notifications are in-app only.
+- Add a custom app icon and name in `android/app/src/main/AndroidManifest.xml` (`android:label="Runaksta"`).

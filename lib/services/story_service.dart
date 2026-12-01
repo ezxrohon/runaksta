@@ -1,0 +1,30 @@
+import 'dart:io';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'storage_service.dart';
+import 'user_service.dart';
+
+class StoryService {
+  static final _db = FirebaseFirestore.instance;
+  static String get uid => FirebaseAuth.instance.currentUser!.uid;
+
+  static Future<void> create(File file) async {
+    final me = await UserService.me();
+    final url = await StorageService.upload(file, 'stories', uid);
+    final now = DateTime.now();
+    await _db.collection('stories').add({
+      'uid': uid,
+      'username': me['username'],
+      'userPhoto': me['photoUrl'],
+      'mediaUrl': url,
+      'createdAt': Timestamp.fromDate(now),
+      'expiresAt': Timestamp.fromDate(now.add(const Duration(hours: 24))),
+    });
+  }
+
+  /// Stories that have not expired yet (24h).
+  static Stream<QuerySnapshot<Map<String, dynamic>>> active() =>
+      _db.collection('stories').where('expiresAt', isGreaterThan: Timestamp.now()).snapshots();
+}

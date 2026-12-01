@@ -1,0 +1,8 @@
+.dart_tool/
+build/
+.packages
+*.iml
+.idea/
+android/app/google-services.json
+.flutter-plugins*
+pubspec.lock

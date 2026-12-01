@@ -1,0 +1,91 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function onlyCounters() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'commentsCount']);
+    }
+
+    match /usernames/{name} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn();
+      allow create, delete: if isOwner(uid);
+      // Owner edits anything; others may only bump follower/following counters.
+      allow update: if isOwner(uid) ||
+        (signedIn() && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['followersCount', 'followingCount']));
+
+      match /followers/{fid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && request.auth.uid == fid;
+      }
+      match /following/{fid} {
+        allow read: if signedIn();
+        allow write: if isOwner(uid);
+      }
+      match /notifications/{nid} {
+        allow read, update, delete: if isOwner(uid);
+        allow create: if signedIn() && request.resource.data.fromUid == request.auth.uid;
+      }
+    }
+
+    match /posts/{pid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && (resource.data.uid == request.auth.uid || onlyCounters());
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      match /likes/{lid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && request.auth.uid == lid;
+      }
+      match /comments/{cid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    match /reels/{rid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow update: if signedIn() && (resource.data.uid == request.auth.uid || onlyCounters());
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      match /likes/{lid} {
+        allow read: if signedIn();
+        allow write: if signedIn() && request.auth.uid == lid;
+      }
+      match /comments/{cid} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      }
+    }
+
+    match /stories/{sid} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /chats/{chatId} {
+      allow read: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && request.auth.uid in request.resource.data.members;
+      allow update: if signedIn() && request.auth.uid in resource.data.members;
+
+      match /messages/{mid} {
+        allow read: if signedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+        allow create: if signedIn() && request.resource.data.from == request.auth.uid &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+      }
+    }
+  }
+}
