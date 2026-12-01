@@ -72,4 +72,30 @@ if "android.permission.INTERNET" not in m:
 m = re.sub(r'android:label="[^"]*"', 'android:label="Runaksta"', m, count=1)
 manifest.write_text(m)
 
+# 4) lint "vital" checks crash on some plugin sources (a lint bug) and are not needed for the APK
+root = find("build.gradle.kts", "build.gradle")
+r = root.read_text()
+if "lintVital" not in r:
+    if root.suffix == ".kts":
+        r += """
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("lintVital") || name.startsWith("lintAnalyze")) {
+            enabled = false
+        }
+    }
+}
+"""
+    else:
+        r += """
+subprojects {
+    tasks.configureEach { t ->
+        if (t.name.startsWith("lintVital") || t.name.startsWith("lintAnalyze")) {
+            t.enabled = false
+        }
+    }
+}
+"""
+    root.write_text(r)
+
 print("Android project patched for Firebase.")
