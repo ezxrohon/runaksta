@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../services/user_service.dart';
 import 'create_screen.dart';
 import 'feed_screen.dart';
 import 'profile_screen.dart';
@@ -14,8 +15,27 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _i = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    UserService.setOnline(true);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Online while the app is in the foreground (nothing is published if activity status is hidden).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    UserService.setOnline(state == AppLifecycleState.resumed);
+  }
 
   Widget _page() {
     switch (_i) {

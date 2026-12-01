@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../services/post_service.dart';
+import '../services/user_service.dart';
 import '../widgets/common.dart';
 import 'comments_screen.dart';
 
@@ -22,17 +23,24 @@ class _ReelsScreenState extends State<ReelsScreen> {
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Reels')),
-      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: PostService.reels(),
-        builder: (context, snap) {
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          final docs = snap.data!.docs;
-          if (docs.isEmpty) return const Center(child: Text('No reels yet. Be the first!'));
-          return PageView.builder(
-            scrollDirection: Axis.vertical,
-            itemCount: docs.length,
-            onPageChanged: (p) => setState(() => _page = p),
-            itemBuilder: (_, i) => ReelItem(doc: docs[i], active: i == _page),
+      body: StreamBuilder<Set<String>>(
+        stream: UserService.followingIds(),
+        builder: (context, followSnap) {
+          final following = followSnap.data ?? <String>{};
+          return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+            stream: PostService.reels(),
+            builder: (context, snap) {
+              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+              // Reels from private accounts only show for their followers (and the owner).
+              final docs = snap.data!.docs.where((d) => UserService.canSee(d.data(), following)).toList();
+              if (docs.isEmpty) return const Center(child: Text('No reels yet. Be the first!'));
+              return PageView.builder(
+                scrollDirection: Axis.vertical,
+                itemCount: docs.length,
+                onPageChanged: (p) => setState(() => _page = p),
+                itemBuilder: (_, i) => ReelItem(doc: docs[i], active: i == _page),
+              );
+            },
           );
         },
       ),

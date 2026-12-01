@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import 'user_service.dart';
+
 class AuthService {
   static final _auth = FirebaseAuth.instance;
   static final _db = FirebaseFirestore.instance;
@@ -32,6 +34,10 @@ class AuthService {
         'postsCount': 0,
         'followersCount': 0,
         'followingCount': 0,
+        'isPrivate': false,
+        'showActivity': true,
+        'readReceipts': true,
+        'isOnline': false,
         'createdAt': FieldValue.serverTimestamp(),
       });
       await batch.commit();
@@ -52,5 +58,8 @@ class AuthService {
     }
   }
 
-  static Future<void> signOut() => _auth.signOut();
+  static Future<void> signOut() async {
+    await UserService.setOnline(false);
+    await _auth.signOut();
+  }
 }

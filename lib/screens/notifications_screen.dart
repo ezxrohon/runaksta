@@ -4,6 +4,7 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../services/notification_service.dart';
 import '../widgets/common.dart';
+import 'follow_requests_screen.dart';
 import 'profile_screen.dart';
 
 class NotificationsScreen extends StatelessWidget {
@@ -17,6 +18,10 @@ class NotificationsScreen extends StatelessWidget {
         return 'commented: ${n['text'] ?? ''}';
       case 'follow':
         return 'started following you';
+      case 'follow_request':
+        return 'requested to follow you';
+      case 'follow_accepted':
+        return 'accepted your follow request';
       default:
         return 'sent you a notification';
     }
@@ -46,7 +51,11 @@ class NotificationsScreen extends StatelessWidget {
                 subtitle: Text(timeago.format(t), style: const TextStyle(fontSize: 11)),
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => ProfileScreen(uid: n['fromUid'] ?? '')),
+                  MaterialPageRoute(
+                    builder: (_) => n['type'] == 'follow_request'
+                        ? const FollowRequestsScreen()
+                        : ProfileScreen(uid: n['fromUid'] ?? ''),
+                  ),
                 ),
               );
             },

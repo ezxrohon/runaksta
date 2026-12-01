@@ -42,7 +42,22 @@ class ChatService {
     await chatRef.collection('messages').add({
       'from': uid,
       'text': t,
+      'seen': false,
       'createdAt': FieldValue.serverTimestamp(),
     });
+  }
+
+  /// Marks incoming messages as seen (only called when the reader has read receipts on).
+  static Future<void> markSeen(List<QueryDocumentSnapshot<Map<String, dynamic>>> docs) async {
+    final batch = _db.batch();
+    var n = 0;
+    for (final d in docs) {
+      final m = d.data();
+      if (m['from'] != uid && m['seen'] != true) {
+        batch.update(d.reference, {'seen': true, 'seenAt': FieldValue.serverTimestamp()});
+        n++;
+      }
+    }
+    if (n > 0) await batch.commit();
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/post_service.dart';
+import '../services/user_service.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import '../widgets/story_bar.dart';
@@ -28,17 +29,24 @@ class FeedScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: StreamBuilder(
-        stream: PostService.feed(),
-        builder: (context, snap) {
-          if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          final docs = snap.data!.docs;
-          return ListView.builder(
-            itemCount: docs.length + 1,
-            itemBuilder: (context, i) {
-              if (i == 0) return const StoryBar();
-              return PostCard(doc: docs[i - 1]);
+      body: StreamBuilder<Set<String>>(
+        stream: UserService.followingIds(),
+        builder: (context, followSnap) {
+          final following = followSnap.data ?? <String>{};
+          return StreamBuilder(
+            stream: PostService.feed(),
+            builder: (context, snap) {
+              if (snap.hasError) return Center(child: Text('Error: ${snap.error}'));
+              if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+              // Posts from private accounts only show for their followers (and the owner).
+              final docs = snap.data!.docs.where((d) => UserService.canSee(d.data(), following)).toList();
+              return ListView.builder(
+                itemCount: docs.length + 1,
+                itemBuilder: (context, i) {
+                  if (i == 0) return StoryBar(following: following);
+                  return PostCard(doc: docs[i - 1]);
+                },
+              );
             },
           );
         },

@@ -21,13 +21,21 @@ service cloud.firestore {
         (signedIn() && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['followersCount', 'followingCount']));
 
+      // Written by the follower (follow) or by the account owner (accept request / remove).
       match /followers/{fid} {
         allow read: if signedIn();
-        allow write: if signedIn() && request.auth.uid == fid;
+        allow write: if signedIn() && (request.auth.uid == fid || isOwner(uid));
       }
+      // Written by the account owner (follow) or by the followed user when accepting a request.
       match /following/{fid} {
         allow read: if signedIn();
-        allow write: if isOwner(uid);
+        allow write: if signedIn() && (isOwner(uid) || request.auth.uid == fid);
+      }
+      // Private accounts: requests are created by the requester, handled by the owner.
+      match /followRequests/{rid} {
+        allow read: if signedIn() && (isOwner(uid) || request.auth.uid == rid);
+        allow create: if signedIn() && request.auth.uid == rid;
+        allow delete: if signedIn() && (isOwner(uid) || request.auth.uid == rid);
       }
       match /notifications/{nid} {
         allow read, update, delete: if isOwner(uid);
@@ -72,7 +80,14 @@ service cloud.firestore {
     match /stories/{sid} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.uid == request.auth.uid;
+
+      // Story views: anyone can record their own view; only the story owner can read the list.
+      match /views/{vid} {
+        allow create, update: if signedIn() && request.auth.uid == vid;
+        allow read: if signedIn() &&
+          get(/databases/$(database)/documents/stories/$(sid)).data.uid == request.auth.uid;
+      }
     }
 
     match /chats/{chatId} {
@@ -85,6 +100,10 @@ service cloud.firestore {
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
         allow create: if signedIn() && request.resource.data.from == request.auth.uid &&
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
+        // The recipient may only mark a message as seen.
+        allow update: if signedIn() && resource.data.from != request.auth.uid &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'seenAt']);
       }
     }
   }

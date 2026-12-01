@@ -25,6 +25,7 @@ class PostService {
       'username': me['username'],
       'userPhoto': me['photoUrl'],
       'mediaUrl': url,
+      'ownerPrivate': me['isPrivate'] == true,
       'caption': caption.trim(),
       'likesCount': 0,
       'commentsCount': 0,

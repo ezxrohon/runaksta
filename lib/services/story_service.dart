@@ -19,6 +19,7 @@ class StoryService {
       'username': me['username'],
       'userPhoto': me['photoUrl'],
       'mediaUrl': url,
+      'ownerPrivate': me['isPrivate'] == true,
       'createdAt': Timestamp.fromDate(now),
       'expiresAt': Timestamp.fromDate(now.add(const Duration(hours: 24))),
     });
@@ -27,4 +28,23 @@ class StoryService {
   /// Stories that have not expired yet (24h).
   static Stream<QuerySnapshot<Map<String, dynamic>>> active() =>
       _db.collection('stories').where('expiresAt', isGreaterThan: Timestamp.now()).snapshots();
+
+  /// Records that the current user viewed a story (shown to the story owner).
+  static Future<void> markViewed(String storyId) async {
+    try {
+      final me = await UserService.me();
+      await _db.collection('stories').doc(storyId).collection('views').doc(uid).set({
+        'username': me['username'],
+        'userPhoto': me['photoUrl'],
+        'at': FieldValue.serverTimestamp(),
+      });
+    } catch (_) {}
+  }
+
+  static Stream<QuerySnapshot<Map<String, dynamic>>> views(String storyId) => _db
+      .collection('stories')
+      .doc(storyId)
+      .collection('views')
+      .orderBy('at', descending: true)
+      .snapshots();
 }

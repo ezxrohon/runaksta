@@ -13,6 +13,12 @@ Flutter is the best fit here: one codebase, fast native-feeling UI, and first-cl
 - Direct messages (1-to-1 chat)
 - In-app notifications (likes, comments, follows)
 - User search, profile with grid, edit profile + avatar
+- **Private account**: follow requests (Requested / Confirm / Delete), locked profile for non-followers,
+  private posts, reels and stories hidden from non-followers
+- **Hide activity status**: online dot and "Active now / Active 5 minutes ago" (turn off in Settings;
+  when off, nothing is published and you don't see others' status either)
+- **Seen**: "Seen" under your last message, plus story viewers list (tap the eye on your own story).
+  Read receipts can be turned off in Settings (reciprocal, like Instagram)
 
 ## Setup (one time)
 
@@ -72,6 +78,11 @@ storage.rules
 
 ## Known limits and next steps
 
+- **Private account is enforced in the app, not by the database.** Feeds, reels, stories and profiles hide
+  private content from non-followers, but Firestore rules still let any signed-in user read posts directly.
+  For strict enforcement, move reads behind Cloud Functions or a rules-friendly data model.
+- Existing users created before this update have no privacy fields; the app treats missing values as the
+  defaults (public account, activity status on, read receipts on).
 - The feed shows the latest posts from everyone. A "following only" feed is a good next step.
 - Like/comment/follow counters are updated from the app. For tamper-proof counts, move them to
   Cloud Functions later.

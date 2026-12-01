@@ -6,11 +6,14 @@ import 'package:image_picker/image_picker.dart';
 
 import '../screens/story_viewer.dart';
 import '../services/story_service.dart';
+import '../services/user_service.dart';
 import '../theme.dart';
 import 'common.dart';
 
 class StoryBar extends StatelessWidget {
-  const StoryBar({super.key});
+  /// Users the current user follows (private accounts' stories are hidden from everyone else).
+  final Set<String> following;
+  const StoryBar({super.key, required this.following});
 
   Future<void> _addStory(BuildContext context) async {
     final x = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 85);
@@ -27,12 +30,12 @@ class StoryBar extends StatelessWidget {
       builder: (context, snap) {
         final groups = <String, List<Map<String, dynamic>>>{};
         for (final d in snap.data?.docs ?? <QueryDocumentSnapshot<Map<String, dynamic>>>[]) {
-          final m = d.data();
+          final m = {...d.data(), 'id': d.id};
+          if (!UserService.canSee(m, following)) continue;
           (groups[m['uid'] as String] ??= []).add(m);
         }
         for (final g in groups.values) {
-          g.sort((a, b) =>
-              ((a['createdAt'] as Timestamp)).compareTo(b['createdAt'] as Timestamp));
+          g.sort((a, b) => (a['createdAt'] as Timestamp).compareTo(b['createdAt'] as Timestamp));
         }
         final entries = groups.entries.toList();
 
@@ -46,7 +49,8 @@ class StoryBar extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.bottomRight,
                   children: [
-                    const CircleAvatar(radius: 32, backgroundColor: RunakstaTheme.card, child: Icon(Icons.person, size: 30)),
+                    const CircleAvatar(
+                        radius: 32, backgroundColor: RunakstaTheme.card, child: Icon(Icons.person, size: 30)),
                     Container(
                       decoration: const BoxDecoration(color: RunakstaTheme.accent, shape: BoxShape.circle),
                       child: const Icon(Icons.add, size: 20),
@@ -90,7 +94,9 @@ class StoryBar extends StatelessWidget {
             SizedBox(
               width: 70,
               child: Text(label,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 11)),
             ),
           ],
