@@ -79,3 +79,13 @@ storage.rules
 - Deleting a post does not remove its likes/comments subcollections (needs a Cloud Function).
 - Push notifications (FCM) are not included yet. Notifications are in-app only.
 - Add a custom app icon and name in `android/app/src/main/AndroidManifest.xml` (`android:label="Runaksta"`).
+
+## Build the APK on GitHub (no setup on your PC)
+
+A GitHub Actions workflow (`.github/workflows/build-apk.yml`) builds the APK for you.
+
+1. In Firebase, add the Android app with package name `com.runaksta.runaksta` and download `google-services.json`.
+2. In this repo go to **Settings > Secrets and variables > Actions > New repository secret**.
+   Name: `GOOGLE_SERVICES_JSON`, value: paste the full contents of `google-services.json`.
+3. Go to the **Actions** tab > **Build APK** > **Run workflow** (it also runs on every push to `main`).
+4. When it finishes (about 5-8 minutes) download `runaksta.apk` from the new entry under **Releases** (works directly on your phone), or from the run's **Artifacts**.
