@@ -106,6 +106,53 @@ class UserService {
 
   static Future<void> setReadReceipts(bool value) => ref(uid).update({'readReceipts': value});
 
+  // ---------------------------------------------------------- close friends
+
+  static Stream<Set<String>> closeFriendsStream() =>
+      ref(uid).collection('closeFriends').snapshots().map((s) => s.docs.map((d) => d.id).toSet());
+
+  static Future<List<String>> closeFriendIds() async =>
+      (await ref(uid).collection('closeFriends').get()).docs.map((d) => d.id).toList();
+
+  static Future<void> setCloseFriend(String other, bool value) {
+    final r = ref(uid).collection('closeFriends').doc(other);
+    return value ? r.set({'at': FieldValue.serverTimestamp()}) : r.delete();
+  }
+
+  /// Private-account rule plus the close-friends audience stored on the story.
+  static bool canSeeStory(Map<String, dynamic> story, Set<String> following) {
+    if (!canSee(story, following)) return false;
+    if (story['closeFriendsOnly'] == true) {
+      return story['uid'] == uid || (story['audience'] as List?)?.contains(uid) == true;
+    }
+    return true;
+  }
+
+  // ------------------------------------------------------------ lookups
+
+  static Future<String?> uidForUsername(String name) async {
+    final n = name.trim().replaceAll('@', '').toLowerCase();
+    if (n.isEmpty) return null;
+    final d = await _db.collection('usernames').doc(n).get();
+    return d.data()?['uid'] as String?;
+  }
+
+  static Future<List<String>> uidsForUsernames(List<String> names) async {
+    final out = <String>[];
+    for (final n in names) {
+      final id = await uidForUsername(n);
+      if (id != null && !out.contains(id)) out.add(id);
+    }
+    return out;
+  }
+
+  /// Profiles of people the current user follows (used by "send to" and close friends).
+  static Future<List<Map<String, dynamic>>> followedProfiles() async {
+    final ids = (await ref(uid).collection('following').limit(60).get()).docs.map((d) => d.id).toList();
+    final docs = await Future.wait(ids.map((id) => ref(id).get()));
+    return docs.where((d) => d.exists).map((d) => {...d.data()!, 'uid': d.id}).toList();
+  }
+
   static Future<void> setShowActivity(bool value) async {
     await ref(uid).update({'showActivity': value});
     await setOnline(value);

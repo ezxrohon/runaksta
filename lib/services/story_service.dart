@@ -10,8 +10,9 @@ class StoryService {
   static final _db = FirebaseFirestore.instance;
   static String get uid => FirebaseAuth.instance.currentUser!.uid;
 
-  static Future<void> create(File file) async {
+  static Future<void> create(File file, {bool closeFriendsOnly = false}) async {
     final me = await UserService.me();
+    final audience = closeFriendsOnly ? await UserService.closeFriendIds() : <String>[];
     final url = await StorageService.upload(file, 'stories', uid);
     final now = DateTime.now();
     await _db.collection('stories').add({
@@ -20,6 +21,8 @@ class StoryService {
       'userPhoto': me['photoUrl'],
       'mediaUrl': url,
       'ownerPrivate': me['isPrivate'] == true,
+      'closeFriendsOnly': closeFriendsOnly,
+      'audience': audience,
       'createdAt': Timestamp.fromDate(now),
       'expiresAt': Timestamp.fromDate(now.add(const Duration(hours: 24))),
     });

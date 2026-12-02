@@ -5,10 +5,12 @@ import 'package:flutter/material.dart';
 import '../services/chat_service.dart';
 import '../services/post_service.dart';
 import '../services/user_service.dart';
+import '../utils/media_utils.dart';
 import '../widgets/common.dart';
 import '../widgets/post_card.dart';
 import 'chat_screen.dart';
 import 'edit_profile_screen.dart';
+import 'reels_screen.dart';
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -116,7 +118,7 @@ class ProfileScreen extends StatelessWidget {
             ),
           )
         else
-          _grid(context),
+          _ProfileTabs(uid: uid, isMe: _isMe),
       ],
     );
   }
@@ -184,58 +186,153 @@ class ProfileScreen extends StatelessWidget {
       },
     );
   }
-
-  Widget _grid(BuildContext context) {
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: PostService.userPosts(uid),
-      builder: (context, snap) {
-        if (!snap.hasData) {
-          return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()));
-        }
-        final docs = snap.data!.docs.toList()
-          ..sort((a, b) {
-            final ta = (a['createdAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 1 << 60;
-            final tb = (b['createdAt'] as Timestamp?)?.millisecondsSinceEpoch ?? 1 << 60;
-            return tb.compareTo(ta);
-          });
-        if (docs.isEmpty) {
-          return const Padding(padding: EdgeInsets.all(40), child: Center(child: Text('No posts yet')));
-        }
-        return GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3, mainAxisSpacing: 2, crossAxisSpacing: 2),
-          itemCount: docs.length,
-          itemBuilder: (_, i) => GestureDetector(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => _PostDetail(id: docs[i].id)),
-            ),
-            child: CachedNetworkImage(imageUrl: docs[i]['mediaUrl'] ?? '', fit: BoxFit.cover),
-          ),
-        );
-      },
-    );
-  }
 }
 
-class _PostDetail extends StatelessWidget {
+/// Opens a post or a reel by id.
+class _ItemDetail extends StatelessWidget {
+  final String collection;
   final String id;
-  const _PostDetail({required this.id});
+  const _ItemDetail({required this.collection, required this.id});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Post')),
+      appBar: AppBar(title: Text(collection == 'reels' ? 'Reel' : 'Post')),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance.collection('posts').doc(id).snapshots(),
+        stream: FirebaseFirestore.instance.collection(collection).doc(id).snapshots(),
         builder: (context, snap) {
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          if (!snap.data!.exists) return const Center(child: Text('Post deleted'));
-          return ListView(children: [PostCard(doc: snap.data!)]);
+          if (!snap.data!.exists) return const Center(child: Text('No longer available'));
+          return collection == 'reels'
+              ? ReelItem(doc: snap.data!, active: true)
+              : ListView(children: [PostCard(doc: snap.data!)]);
         },
       ),
+    );
+  }
+}
+
+/// Posts / Reels / Saved (only on your own profile) / Tagged.
+class _ProfileTabs extends StatefulWidget {
+  final String uid;
+  final bool isMe;
+  const _ProfileTabs({required this.uid, required this.isMe});
+
+  @override
+  State<_ProfileTabs> createState() => _ProfileTabsState();
+}
+
+class _ProfileTabsState extends State<_ProfileTabs> {
+  int _tab = 0;
+
+  List<(IconData, String)> get _tabs => [
+        (Icons.grid_on, 'Posts'),
+        (Icons.movie_outlined, 'Reels'),
+        if (widget.isMe) (Icons.bookmark_border, 'Saved'),
+        (Icons.person_pin_outlined, 'Tagged'),
+      ];
+
+  Widget _grid(List<({String collection, String id, String url})> items, String empty) {
+    if (items.isEmpty) {
+      return Padding(padding: const EdgeInsets.all(40), child: Center(child: Text(empty)));
+    }
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 3, mainAxisSpacing: 2, crossAxisSpacing: 2),
+      itemCount: items.length,
+      itemBuilder: (_, i) {
+        final it = items[i];
+        return GestureDetector(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => _ItemDetail(collection: it.collection, id: it.id)),
+          ),
+          child: Stack(fit: StackFit.expand, children: [
+            CachedNetworkImage(imageUrl: thumbUrl(it.url), fit: BoxFit.cover),
+            if (it.collection == 'reels')
+              const Positioned(top: 6, right: 6, child: Icon(Icons.play_arrow, size: 20)),
+          ]),
+        );
+      },
+    );
+  }
+
+  Widget _fromDocs(Stream<QuerySnapshot<Map<String, dynamic>>> stream, String collection, String empty) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: stream,
+      builder: (context, snap) {
+        if (snap.hasError) return Padding(padding: const EdgeInsets.all(30), child: Text('Error: ${snap.error}'));
+        if (!snap.hasData) {
+          return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()));
+        }
+        final docs = sortNewest(snap.data!.docs);
+        return _grid([
+          for (final d in docs) (collection: collection, id: d.id, url: (d.data()['mediaUrl'] as String?) ?? ''),
+        ], empty);
+      },
+    );
+  }
+
+  Widget _body(String label) {
+    switch (label) {
+      case 'Reels':
+        return _fromDocs(PostService.userReels(widget.uid), 'reels', 'No reels yet');
+      case 'Saved':
+        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: PostService.savedItems(),
+          builder: (context, snap) {
+            if (!snap.hasData) {
+              return const Padding(padding: EdgeInsets.all(30), child: Center(child: CircularProgressIndicator()));
+            }
+            return _grid([
+              for (final d in snap.data!.docs)
+                (
+                  collection: (d.data()['collection'] as String?) ?? 'posts',
+                  id: d.id,
+                  url: (d.data()['mediaUrl'] as String?) ?? ''
+                ),
+            ], 'Nothing saved yet.\nTap the bookmark on a post to save it.');
+          },
+        );
+      case 'Tagged':
+        return _fromDocs(PostService.tagged(widget.uid), 'posts', 'No tagged posts');
+      default:
+        return _fromDocs(PostService.userPosts(widget.uid), 'posts', 'No posts yet');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = _tabs;
+    final sel = _tab.clamp(0, tabs.length - 1);
+    return Column(
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < tabs.length; i++)
+              Expanded(
+                child: InkWell(
+                  onTap: () => setState(() => _tab = i),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: i == sel ? Colors.white : Colors.transparent,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    child: Icon(tabs[i].$1, color: i == sel ? Colors.white : Colors.white38),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        _body(tabs[sel].$2),
+      ],
     );
   }
 }

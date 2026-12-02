@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../services/auth_service.dart';
 import '../services/user_service.dart';
+import 'close_friends_screen.dart';
 import 'follow_requests_screen.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -40,6 +41,14 @@ class SettingsScreen extends StatelessWidget {
                         context, MaterialPageRoute(builder: (_) => const FollowRequestsScreen())),
                   );
                 },
+              ),
+              ListTile(
+                leading: const Icon(Icons.star_border),
+                title: const Text('Close friends'),
+                subtitle: const Text('Choose who can see your close friends stories'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.push(
+                    context, MaterialPageRoute(builder: (_) => const CloseFriendsScreen())),
               ),
               SwitchListTile(
                 secondary: const Icon(Icons.circle, size: 18, color: Colors.greenAccent),

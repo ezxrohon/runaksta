@@ -31,7 +31,7 @@ class StoryBar extends StatelessWidget {
         final groups = <String, List<Map<String, dynamic>>>{};
         for (final d in snap.data?.docs ?? <QueryDocumentSnapshot<Map<String, dynamic>>>[]) {
           final m = {...d.data(), 'id': d.id};
-          if (!UserService.canSee(m, following)) continue;
+          if (!UserService.canSeeStory(m, following)) continue;
           (groups[m['uid'] as String] ??= []).add(m);
         }
         for (final g in groups.values) {
@@ -64,7 +64,12 @@ class StoryBar extends StatelessWidget {
                 _item(
                   child: Container(
                     padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(shape: BoxShape.circle, gradient: RunakstaTheme.brandGradient),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: e.value.any((x) => x['closeFriendsOnly'] == true)
+                          ? const LinearGradient(colors: [Color(0xFF1DB954), Color(0xFF7CFC9A)])
+                          : RunakstaTheme.brandGradient,
+                    ),
                     child: Container(
                       padding: const EdgeInsets.all(2),
                       decoration: const BoxDecoration(shape: BoxShape.circle, color: RunakstaTheme.bg),

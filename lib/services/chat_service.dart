@@ -23,20 +23,23 @@ class ChatService {
       .limit(100)
       .snapshots();
 
-  static Future<void> send(String otherUid, String text) async {
+  /// Sends a text message. [extra] adds fields for special messages, e.g.
+  /// {'type': 'story_reply', 'storyUrl': ...} or {'type': 'post', 'postId': ..., 'collection': ..., 'thumb': ...}.
+  static Future<void> send(String otherUid, String text, {Map<String, dynamic> extra = const {}}) async {
     final t = text.trim();
-    if (t.isEmpty) return;
+    if (t.isEmpty && extra.isEmpty) return;
     final me = await UserService.me();
     final other = (await UserService.ref(otherUid).get()).data() ?? {};
     final id = chatId(uid, otherUid);
     final chatRef = _db.collection('chats').doc(id);
+    final preview = t.isNotEmpty ? t : (extra['type'] == 'post' ? 'Sent a post' : 'Sent an attachment');
     await chatRef.set({
       'members': [uid, otherUid],
       'users': {
         uid: {'username': me['username'], 'photoUrl': me['photoUrl']},
         otherUid: {'username': other['username'], 'photoUrl': other['photoUrl']},
       },
-      'lastMessage': t,
+      'lastMessage': preview,
       'lastAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
     await chatRef.collection('messages').add({
@@ -44,6 +47,7 @@ class ChatService {
       'text': t,
       'seen': false,
       'createdAt': FieldValue.serverTimestamp(),
+      ...extra,
     });
   }
 
@@ -60,4 +64,12 @@ class ChatService {
     }
     if (n > 0) await batch.commit();
   }
+
+  /// Adds (or removes) the current user's emoji reaction on a message.
+  static Future<void> react(String chatId, String messageId, String emoji, {bool remove = false}) => _db
+      .collection('chats')
+      .doc(chatId)
+      .collection('messages')
+      .doc(messageId)
+      .update({'reactions.$uid': remove ? FieldValue.delete() : emoji});
 }

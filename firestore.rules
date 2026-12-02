@@ -37,6 +37,12 @@ service cloud.firestore {
         allow create: if signedIn() && request.auth.uid == rid;
         allow delete: if signedIn() && (isOwner(uid) || request.auth.uid == rid);
       }
+      match /saved/{sid} {
+        allow read, write: if isOwner(uid);
+      }
+      match /closeFriends/{cid} {
+        allow read, write: if isOwner(uid);
+      }
       match /notifications/{nid} {
         allow read, update, delete: if isOwner(uid);
         allow create: if signedIn() && request.resource.data.fromUid == request.auth.uid;
@@ -56,7 +62,19 @@ service cloud.firestore {
       match /comments/{cid} {
         allow read: if signedIn();
         allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        // Comment author or the post owner may delete.
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid ||
+          get(/databases/$(database)/documents/posts/$(pid)).data.uid == request.auth.uid);
+        // Anyone can like (counter); only the post owner can pin.
+        allow update: if signedIn() && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount']) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned']) &&
+           get(/databases/$(database)/documents/posts/$(pid)).data.uid == request.auth.uid));
+
+        match /likes/{lid} {
+          allow read: if signedIn();
+          allow write: if signedIn() && request.auth.uid == lid;
+        }
       }
     }
 
@@ -73,7 +91,19 @@ service cloud.firestore {
       match /comments/{cid} {
         allow read: if signedIn();
         allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
-        allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+        // Comment author or the post owner may delete.
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid ||
+          get(/databases/$(database)/documents/reels/$(rid)).data.uid == request.auth.uid);
+        // Anyone can like (counter); only the post owner can pin.
+        allow update: if signedIn() && (
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount']) ||
+          (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned']) &&
+           get(/databases/$(database)/documents/reels/$(rid)).data.uid == request.auth.uid));
+
+        match /likes/{lid} {
+          allow read: if signedIn();
+          allow write: if signedIn() && request.auth.uid == lid;
+        }
       }
     }
 
@@ -100,10 +130,12 @@ service cloud.firestore {
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
         allow create: if signedIn() && request.resource.data.from == request.auth.uid &&
           request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members;
-        // The recipient may only mark a message as seen.
-        allow update: if signedIn() && resource.data.from != request.auth.uid &&
-          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members &&
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'seenAt']);
+        // The recipient may mark a message as seen; either member may react to it.
+        allow update: if signedIn() &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.members && (
+            (resource.data.from != request.auth.uid &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seen', 'seenAt'])) ||
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']));
       }
     }
   }

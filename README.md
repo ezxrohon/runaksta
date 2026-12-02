@@ -13,6 +13,12 @@ Flutter is the best fit here: one codebase, fast native-feeling UI, and first-cl
 - Direct messages (1-to-1 chat)
 - In-app notifications (likes, comments, follows)
 - User search, profile with grid, edit profile + avatar
+- **Explore** grid, **#hashtags** (tappable in captions, searchable), **Save** posts (bookmark) with a Saved tab
+- **Carousel posts** (up to 10 photos, swipe + dots), **tag people** (@username, Tagged tab, notification)
+- **Profile tabs**: Posts / Reels / Saved (only you) / Tagged
+- **Comments**: replies, comment likes, pin a comment (post owner), delete, "Liked by" list
+- **Stories**: reply and emoji reactions (sent as DMs), **Close friends** stories with a green ring
+- **DMs**: send posts/reels in a message, emoji reactions (long-press, double-tap for a heart), story replies
 - **Share to Instagram**: send arrow on posts, reels and your stories opens the Android share sheet, so you can post the photo/video to Instagram (Feed, Story, Reel, Direct), WhatsApp, Telegram and more
 - **Private account**: follow requests (Requested / Confirm / Delete), locked profile for non-followers,
   private posts, reels and stories hidden from non-followers
@@ -77,6 +83,9 @@ firestore.rules
 
 ## Known limits and next steps
 
+- Runaksta is an original app inspired by Instagram's feature set. It does not use Instagram's private
+  API or any scraper, and it is not connected to Instagram's network, so Instagram users can't be found here.
+- Not built yet: video calls, notes, live, ads/shop, highlights, filters/AR, music on stories, push notifications.
 - Instagram's official API is only for Business/Creator accounts and cannot read feeds, DMs or follow people,
   so Runaksta uses the share sheet instead. Importing/cross-posting for Creator accounts would need a Meta
   developer app and app review.

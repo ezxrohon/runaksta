@@ -18,6 +18,12 @@ class NotificationsScreen extends StatelessWidget {
         return 'commented: ${n['text'] ?? ''}';
       case 'follow':
         return 'started following you';
+      case 'reply':
+        return 'replied: ${n['text'] ?? ''}';
+      case 'tag':
+        return 'tagged you in a post';
+      case 'story_reply':
+        return 'replied to your story';
       case 'follow_request':
         return 'requested to follow you';
       case 'follow_accepted':
